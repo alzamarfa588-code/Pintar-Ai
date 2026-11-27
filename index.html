@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PintarAI — Asisten Belajar Interaktif</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --hit-bg: #fef08a;
+      --hit-fg: #1e293b;
+      --hit-active: #ea580c;
+      --err-bg: #fef2f2;
+      --err-fg: #b91c1c;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --line: #273549;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-soft: #1e1b4b;
+      --hit-bg: #854d0e;
+      --hit-fg: #fef9c3;
+      --hit-active: #f97316;
+      --err-bg: #450a0a;
+      --err-fg: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 14px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 15px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), #06b6d4);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .btn-ghost {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--primary);
+    }
+
+    /* Kartu */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .btn-main {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-main:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-main:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    /* Bilah Cari Kata Ramping */
+    .finder {
+      position: sticky;
+      top: 8px;
+      z-index: 25;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .finder-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .finder-bar input {
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      border-radius: 9px;
+      min-width: 100px;
+    }
+
+    .btn-sm {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-sm:hover {
+      border-color: var(--primary);
+    }
+
+    .btn-clear {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      font-size: 0.9rem;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+
+    .finder-extra {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .finder-extra.show {
+      display: flex;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .btn-ask-word {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ask-word:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .keyword-drawer {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .keyword-drawer.open {
+      display: flex;
+    }
+
+    /* Kartu Detail Kata */
+    .detail-box {
+      display: none;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .detail-box.open {
+      display: block;
+    }
+
+    .detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .detail-head h3 {
+      font-size: 0.95rem;
+      color: var(--primary);
+    }
+
+    /* Tipografi Materi */
+    .prose h2 {
+      font-size: 1.12rem;
+      margin: 14px 0 6px;
+    }
+
+    .prose h2:first-child {
+      margin-top: 0;
+    }
+
+    .prose h3 {
+      font-size: 0.98rem;
+      margin: 12px 0 5px;
+    }
+
+    .prose p {
+      margin-bottom: 10px;
+    }
+
+    .prose ul {
+      margin: 4px 0 12px 20px;
+    }
+
+    .prose li {
+      margin-bottom: 5px;
+    }
+
+    .formula-card {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-weight: 500;
+    }
+
+    mark.m-hit {
+      background: var(--hit-bg);
+      color: var(--hit-fg);
+      padding: 1px 3px;
+      border-radius: 4px;
+    }
+
+    mark.m-hit.active {
+      background: var(--hit-active);
+      color: #fff;
+      outline: 2px solid var(--hit-active);
+    }
+
+    .mode-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 9px;
+      margin-bottom: 10px;
+    }
+
+    .loading-text {
+      text-align: center;
+      padding: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .alert {
+      display: none;
+      background: var(--err-bg);
+      color: var(--err-fg);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4.3 10.7l5.8-1.9L12 3z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PintarAI</div>
+          <div class="brand-sub">Asisten Belajar &amp; Pencarian Kata</div>
+        </div>
+      </div>
+      <button id="themeToggle" class="btn-ghost" type="button">🌙 Gelap</button>
+    </header>
+
+    <section class="card">
+      <label class="field-label" for="topicField">Topik apa yang ingin Anda pelajari?</label>
+      <div class="input-group">
+        <input
+          id="topicField"
+          type="text"
+          placeholder="Contoh: keuntungan mekanik dan pesawat sederhana"
+        />
+        <button id="submitTopic" class="btn-main" type="button">Jelaskan</button>
+      </div>
+      <div class="chip-row">
+        <button class="chip" type="button" data-q="keuntungan mekanik dan pesawat sederhana">
+          Keuntungan mekanik &amp; pesawat sederhana
+        </button>
+        <button class="chip" type="button" data-q="deret fibonacci">
+          Deret Fibonacci
+        </button>
+        <button class="chip" type="button" data-q="faktorial dan permutasi">
+          Faktorial &amp; permutasi
+        </button>
+      </div>
+    </section>
+
+    <div id="alertBox" class="alert"></div>
+
+    <!-- Bilah Cari Kata Ramping -->
+    <section id="finderSection" class="finder hidden">
+      <div class="finder-bar">
+        <input
+          id="wordField"
+          type="text"
+          placeholder="Cari kata (misal: rumus keuntungan mekanik)..."
+        />
+        <button id="clearWord" class="btn-clear hidden" type="button" title="Bersihkan">✕</button>
+        <button id="drawerBtn" class="btn-sm" type="button">Kata Kunci</button>
+      </div>
+
+      <div id="finderExtra" class="finder-extra">
+        <div class="nav-group">
+          <span id="matchLabel">0 hasil</span>
+          <button id="prevHit" class="btn-sm" type="button" title="Sebelumnya">↑</button>
+          <button id="nextHit" class="btn-sm" type="button" title="Berikutnya">↓</button>
+        </div>
+        <button id="askWordBtn" class="btn-ask-word" type="button">
+          Tanya AI lebih detail tentang kata ini
+        </button>
+      </div>
+
+      <div id="keywordDrawer" class="keyword-drawer"></div>
+    </section>
+
+    <!-- Penjelasan Detail Kata -->
+    <section id="detailSection" class="detail-box">
+      <div class="detail-head">
+        <h3 id="detailHeading">Detail Kata</h3>
+        <button id="closeDetail" class="btn-sm" type="button">Tutup</button>
+      </div>
+      <div id="detailContent" class="prose"></div>
+    </section>
+
+    <!-- Penjelasan Materi Utama -->
+    <section id="resultSection" class="card hidden">
+      <div id="modeBadge" class="mode-badge"></div>
+      <div id="loadingBox" class="loading-text hidden">Sedang menyusun penjelasan...</div>
+      <div id="resultContent" class="prose"></div>
+    </section>
+  </div>
+
+  <script>
+    const topicField = document.getElementById("topicField");
+    const submitTopic = document.getElementById("submitTopic");
+    const alertBox = document.getElementById("alertBox");
+
+    const finderSection = document.getElementById("finderSection");
+    const wordField = document.getElementById("wordField");
+    const clearWord = document.getElementById("clearWord");
+    const drawerBtn = document.getElementById("drawerBtn");
+    const finderExtra = document.getElementById("finderExtra");
+    const matchLabel = document.getElementById("matchLabel");
+    const prevHit = document.getElementById("prevHit");
+    const nextHit = document.getElementById("nextHit");
+    const askWordBtn = document.getElementById("askWordBtn");
+    const keywordDrawer = document.getElementById("keywordDrawer");
+
+    const detailSection = document.getElementById("detailSection");
+    const detailHeading = document.getElementById("detailHeading");
+    const detailContent = document.getElementById("detailContent");
+    const closeDetail = document.getElementById("closeDetail");
+
+    const resultSection = document.getElementById("resultSection");
+    const modeBadge = document.getElementById("modeBadge");
+    const loadingBox = document.getElementById("loadingBox");
+    const resultContent = document.getElementById("resultContent");
+    const themeToggle = document.getElementById("themeToggle");
+
+    let baseHtml = "";
+    let hits = [];
+    let activeIdx = -1;
+
+    // Ganti tema terang/gelap
+    themeToggle.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      themeToggle.textContent = document.body.classList.contains("dark") ? "☀️ Terang" : "🌙 Gelap";
+    });
+
+    // Tombol topik cepat
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        topicField.value = btn.dataset.q;
+        runTopic(btn.dataset.q);
+      });
+    });
+
+    submitTopic.addEventListener("click", () => {
+      const q = topicField.value.trim();
+      if (!q) {
+        showAlert("Silakan ketik topik terlebih dahulu.");
+        return;
+      }
+      runTopic(q);
+    });
+
+    topicField.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitTopic.click();
+    });
+
+    function showAlert(msg) {
+      alertBox.textContent = msg;
+      alertBox.classList.add("show");
+    }
+
+    function clearAlert() {
+      alertBox.textContent = "";
+      alertBox.classList.remove("show");
+    }
+
+    // Pembersih simbol agar tidak ada $ atau LaTeX mentah
+    function sanitizeText(str) {
+      return str
+        .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
+        .replace(/\$([^$\n]+)\$/g, "$1")
+        .replace(/\\times/g, "×")
+        .replace(/\\cdot/g, "·")
+        .replace(/\\div/g, "÷")
+        .replace(/\\le/g, "≤")
+        .replace(/\\ge/g, "≥")
+        .replace(/\\neq/g, "≠")
+        .replace(/\\approx/g, "≈")
+        .replace(/\\sqrt\{([^}]+)\}/g, "√($1)")
+        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1 ÷ $2)")
+        .replace(/_\{([^}]+)\}/g, "<sub>$1</sub>")
+        .replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>")
+        .replace(/\^\{([^}]+)\}/g, "<sup>$1</sup>")
+        .replace(/\^([0-9n+-]+)/g, "<sup>$1</sup>")
+        .replace(/[{}]/g, "");
+    }
+
+    function formatMarkdown(md) {
+      let s = sanitizeText(md)
+        .replace(/\r\n/g, "\n")
+        .replace(/^### (.*$)/gim, "<h3>$1</h3>")
+        .replace(/^## (.*$)/gim, "<h2>$1</h2>")
+        .replace(/^# (.*$)/gim, "<h2>$1</h2>")
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/^\s*[-*]\s+(.*$)/gim, "<li>$1</li>");
+
+      s = s.replace(/(<li>[\s\S]*?<\/li>)/g, (m) => (m.includes("<ul>") ? m : `<ul>${m}</ul>`));
+
+      return s
+        .split(/\n{2,}/)
+        .map((blk) => {
+          const t = blk.trim();
+          if (!t) return "";
+          if (t.startsWith("<h2>") || t.startsWith("<h3>") || t.startsWith("<ul>")) return t;
+          if (t.toLowerCase().includes("rumus") && t.includes("=")) {
+            return `<div class="formula-card">${t.replace(/\n/g, "<br>")}</div>`;
+          }
+          return `<p>${t.replace(/\n/g, "<br>")}</p>`;
+        })
+        .join("\n");
+    }
+
+    // Materi bawaan agar bisa langsung dicoba di Code Playground tanpa server
+    function buildLocalTopic(topic) {
+      const lower = topic.toLowerCase();
+
+      if (lower.includes("mekanik") || lower.includes("pesawat sederhana")) {
+        return `
+<h2>Keuntungan Mekanik dan Pesawat Sederhana</h2>
+<p><strong>Pesawat sederhana</strong> adalah alat mekanik yang memudahkan pekerjaan manusia dengan mengubah arah atau besar gaya yang diperlukan. <strong>Keuntungan mekanik</strong> menunjukkan seberapa besar gaya yang diperingan atau diperbesar oleh alat tersebut.</p>
+
+<h3>Rumus Keuntungan Mekanik</h3>
+<div class="formula-card">
+Rumus keuntungan mekanik (KM): KM = w ÷ F = lk ÷ lb<br>
+Keterangan: w = beban (Newton), F = gaya kuasa (Newton), lk = lengan kuasa (meter), lb = lengan beban (meter).
+</div>
+
+<h3>Jenis Pesawat Sederhana &amp; Contohnya</h3>
+<ul>
+  <li><strong>Tuas / Pengungkit:</strong> Contohnya jungkat-jungkit, gunting, dan pembuka tutup botol.</li>
+  <li><strong>Katrol:</strong> Katrol tetap mengubah arah gaya (KM = 1), sedangkan katrol majemuk menggandakan gaya angkat.</li>
+  <li><strong>Bidang Miring:</strong> Memperkecil gaya dorong dengan memperpanjang lintasan, seperti papan tanjakan atau sekrup.</li>
+  <li><strong>Roda Berporos:</strong> Menghubungkan roda besar dan poros kecil, seperti setir mobil atau obeng.</li>
+</ul>
+
+<h3>Contoh Perhitungan Singkat</h3>
+<p>Sebuah tuas mengangkat beban seberat 300 N menggunakan gaya kuasa 75 N. Maka rumus keuntungan mekanik menghasilkan KM = 300 ÷ 75 = 4 kali.</p>
+        `.trim();
+      }
+
+      if (lower.includes("fibonacci")) {
+        return `
+<h2>Deret Fibonacci</h2>
+<p><strong>Deret Fibonacci</strong> adalah barisan bilangan yang setiap sukunya merupakan jumlah dari dua suku tepat sebelumnya.</p>
+
+<div class="formula-card">
+Rumus umum deret Fibonacci: F<sub>n</sub> = F<sub>n-1</sub> + F<sub>n-2</sub><br>
+Dengan suku awal F<sub>1</sub> = 1 dan F<sub>2</sub> = 1 (atau mulai dari 0).
+</div>
+
+<h3>Contoh Urutan Bilangan</h3>
+<p>1, 1, 2, 3, 5, 8, 13, 21, 34, 55, ... Di sini 8 diperoleh dari 3 + 5, dan 13 diperoleh dari 5 + 8.</p>
+        `.trim();
+      }
+
+      return `
+<h2>Ringkasan Materi: ${sanitizeText(topic)}</h2>
+<p>Topik <strong>${sanitizeText(topic)}</strong> membahas konsep dasar, aturan atau rumus utama, serta penerapan praktisnya dalam kehidupan sehari-hari.</p>
+
+<h3>Poin Utama yang Perlu Dipahami</h3>
+<ul>
+  <li><strong>Definisi Inti:</strong> Memahami istilah kunci dan batasan konsep pada ${sanitizeText(topic)}.</li>
+  <li><strong>Rumus / Prinsip Kerja:</strong> Mengetahui hubungan antarvariabel beserta satuannya secara konsisten.</li>
+  <li><strong>Penerapan:</strong> Menguji pemahaman lewat contoh kasus sederhana sebelum beralih ke soal yang lebih kompleks.</li>
+</ul>
+<p>Ketik kata atau frasa tertentu di kolom pencarian di atas, lalu klik tombol <strong>Tanya AI lebih detail tentang kata ini</strong> untuk membedahnya lebih dalam.</p>
+      `.trim();
+    }
+
+    function buildLocalWordDetail(keyword, topic) {
+      return `
+<h3>Penjelasan Mendalam: ${sanitizeText(keyword)}</h3>
+<p>Dalam konteks <strong>${sanitizeText(topic || "materi belajar")}</strong>, istilah <strong>${sanitizeText(keyword)}</strong> merujuk pada bagian penting yang menentukan cara kerja atau perhitungan konsep tersebut.</p>
+<ul>
+  <li><strong>Fungsi:</strong> Membantu mengurai bagian spesifik agar lebih mudah dipahami dan diterapkan.</li>
+  <li><strong>Rumus / Aturan (jika berlaku):</strong> Pastikan setiap besaran menggunakan satuan yang sama sebelum dihitung.</li>
+</ul>
+<p><em>Catatan:</em> Saat sudah terhubung ke backend /api/tanya di Vercel, bagian ini akan otomatis diisi jawaban langsung dari AI Gemini.</p>
+      `.trim();
+    }
+
+    // Mencoba backend /api/tanya terlebih dahulu; jika tidak tersedia (seperti di Code Playground), pakai mode lokal
+    async function fetchExplanation(promptText, fallbackFn) {
+      try {
+        const res = await fetch("/api/tanya", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: promptText })
+        });
+
+        if (!res.ok) {
+          throw new Error("Backend belum aktif");
+        }
+
+        const data = await res.json();
+        const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!aiText) {
+          throw new Error("Respons AI kosong");
+        }
+        return { html: formatMarkdown(aiText), isLiveAI: true };
+      } catch (_) {
+        return { html: fallbackFn(), isLiveAI: false };
+      }
+    }
+
+    async function runTopic(topic) {
+      clearAlert();
+      detailSection.classList.remove("open");
+      resultSection.classList.remove("hidden");
+      finderSection.classList.add("hidden");
+      resultContent.innerHTML = "";
+      loadingBox.classList.remove("hidden");
+      submitTopic.disabled = true;
+
+      const prompt = `Jelaskan "${topic}" dalam Bahasa Indonesia dengan jelas, ada pengertian, rumus/prinsip (jika ada), dan contoh singkat. Jangan pakai tanda $ atau sintaks LaTeX mentah; gunakan simbol matematika biasa seperti ×, ÷, <sub>, dan <sup>.`;
+
+      const outcome = await fetchExplanation(prompt, () => buildLocalTopic(topic));
+
+      loadingBox.classList.add("hidden");
+      submitTopic.disabled = false;
+      modeBadge.textContent = outcome.isLiveAI
+        ? "Mode AI Live (/api/tanya)"
+        : "Mode Uji Coba Lokal (otomatis aktif saat /api/tanya belum terpasang)";
+
+      baseHtml = outcome.html;
+      resultContent.innerHTML = baseHtml;
+      finderSection.classList.remove("hidden");
+
+      wordField.value = "";
+      updateSearchState();
+      populateKeywords(topic);
+    }
+
+    function populateKeywords(topic) {
+      const tokens = topic
+        .toLowerCase()
+        .replace(/[^\w\s]/g, "")
+        .split(/\s+/)
+        .filter((w) => w.length > 3 && !["dan", "atau", "yang", "dari", "untuk", "dengan"].includes(w));
+
+      const unique = [...new Set(["rumus", ...tokens])];
+      keywordDrawer.innerHTML = "";
+      unique.forEach((word) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.textContent = word;
+        chip.addEventListener("click", () => {
+          wordField.value = word;
+          updateSearchState();
+          keywordDrawer.classList.remove("open");
+        });
+        keywordDrawer.appendChild(chip);
+      });
+    }
+
+    drawerBtn.addEventListener("click", () => {
+      keywordDrawer.classList.toggle("open");
+    });
+
+    function highlightMatches(query) {
+      resultContent.innerHTML = baseHtml;
+      hits = [];
+      activeIdx = -1;
+
+      if (!query) return;
+
+      const safe = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const rx = new RegExp(`(${safe})`, "gi");
+      const walker = document.createTreeWalker(resultContent, NodeFilter.SHOW_TEXT, null);
+      const targets = [];
+
+      let current;
+      while ((current = walker.nextNode())) {
+        if (current.nodeValue && rx.test(current.nodeValue)) {
+          targets.push(current);
+        }
+        rx.lastIndex = 0;
+      }
+
+      targets.forEach((txtNode) => {
+        const parts = txtNode.nodeValue.split(rx);
+        if (parts.length <= 1) return;
+
+        const frag = document.createDocumentFragment();
+        parts.forEach((part) => {
+          if (part.toLowerCase() === query.toLowerCase()) {
+            const mark = document.createElement("mark");
+            mark.className = "m-hit";
+            mark.textContent = part;
+            hits.push(mark);
+            frag.appendChild(mark);
+          } else if (part) {
+            frag.appendChild(document.createTextNode(part));
+          }
+        });
+        txtNode.parentNode.replaceChild(frag, txtNode);
+      });
+
+      if (hits.length > 0) {
+        selectHit(0, false);
+      }
+    }
+
+    function selectHit(idx, scrollToView = true) {
+      if (!hits.length) return;
+      hits.forEach((el) => el.classList.remove("active"));
+      activeIdx = (idx + hits.length) % hits.length;
+      const target = hits[activeIdx];
+      target.classList.add("active");
+      matchLabel.textContent = `${activeIdx + 1} / ${hits.length}`;
+      if (scrollToView) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function updateSearchState() {
+      const q = wordField.value.trim();
+      clearWord.classList.toggle("hidden", q.length === 0);
+
+      if (q.length > 0) {
+        finderExtra.classList.add("show");
+        highlightMatches(q);
+        if (hits.length === 0) {
+          matchLabel.textContent = "0 hasil di teks";
+        }
+      } else {
+        finderExtra.classList.remove("show");
+        highlightMatches("");
+      }
+    }
+
+    wordField.addEventListener("input", updateSearchState);
+
+    clearWord.addEventListener("click", () => {
+      wordField.value = "";
+      updateSearchState();
+      wordField.focus();
+    });
+
+    prevHit.addEventListener("click", () => selectHit(activeIdx - 1, true));
+    nextHit.addEventListener("click", () => selectHit(activeIdx + 1, true));
+
+    askWordBtn.addEventListener("click", async () => {
+      const kw = wordField.value.trim();
+      if (!kw) return;
+
+      const tp = topicField.value.trim();
+      detailSection.classList.add("open");
+      detailHeading.textContent = `Detail: "${kw}"`;
+      detailContent.innerHTML = `<p class="loading-text">Memuat penjelasan untuk "${kw}"...</p>`;
+      askWordBtn.disabled = true;
+
+      const prompt = `Dalam konteks "${tp || "materi belajar"}", jelaskan "${kw}" secara spesifik dan jelas beserta rumus/aturan dan contoh singkat. Jangan pakai tanda $ atau sintaks LaTeX mentah; gunakan simbol matematika biasa seperti ×, ÷, <sub>, dan <sup>.`;
+
+      const outcome = await fetchExplanation(prompt, () => buildLocalWordDetail(kw, tp));
+      detailContent.innerHTML = outcome.html;
+      askWordBtn.disabled = false;
+    });
+
+    closeDetail.addEventListener("click", () => {
+      detailSection.classList.remove("open");
+    });
+  </script>
+</body>
+</html>
